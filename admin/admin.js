@@ -2,12 +2,6 @@
 const db=window.supabase.createClient("https://jodagdvkfixqtrzawnza.supabase.co","sb_publishable_lg1VyuTdLRYNmA1W3jcj5Q_lKl2vgN");
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),money=n=>new Intl.NumberFormat("fa-IR").format(Number(n)||0)+" تومان";
 let admin=false,products=[],orders=[];
-function normalizePhone(value){
- let p=String(value||"").replace(/[\\s()-]/g,"").replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
- if(/^09\\d{9}$/.test(p)) return "+98"+p.slice(1);
- if(/^989\\d{9}$/.test(p)) return "+"+p;
- return p;
-}
 function msg(id,t,bad=false){$(id).textContent=t;$(id).classList.toggle("error",bad)}
 function loginView(){$("login").hidden=false;$("dashboard").hidden=true}
 function dashView(){$("login").hidden=true;$("dashboard").hidden=false}
@@ -16,9 +10,9 @@ async function verify(){
  if(!session){admin=false;loginView();return false}
  const {data,error}=await db.from("user_roles").select("role").eq("user_id",session.user.id).eq("role","admin").maybeSingle();
  if(error||!data){await db.auth.signOut();admin=false;loginView();msg("loginMsg","این حساب دسترسی مدیریت ندارد.",true);return false}
- admin=true;$("identity").textContent=session.user.phone||"مدیر فروشگاه";dashView();await refresh();return true;
+ admin=true;$("identity").textContent=session.user.email||"مدیر فروشگاه";dashView();await refresh();return true;
 }
-$("loginForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget),phone=normalizePhone(f.get("phone")),password=String(f.get("password")||"");$("loginBtn").disabled=true;msg("loginMsg","در حال ورود…");try{const {error}=await db.auth.signInWithPassword({phone,password});if(error)throw error;await verify()}catch(err){msg("loginMsg",err.message||"ورود انجام نشد.",true)}finally{$("loginBtn").disabled=false}});
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget),email=String(f.get("email")||"").trim().toLowerCase(),password=String(f.get("password")||"");$("loginBtn").disabled=true;msg("loginMsg","در حال ورود…");try{const {error}=await db.auth.signInWithPassword({email,password});if(error)throw error;await verify()}catch(err){msg("loginMsg",err.message||"ورود انجام نشد.",true)}finally{$("loginBtn").disabled=false}});
 $("logout").onclick=async()=>{await db.auth.signOut();admin=false;loginView();$("loginForm").reset();msg("loginMsg","از حساب خارج شدید.")};
 db.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){admin=false;loginView()}});
 async function refresh(){if(!admin)return;await Promise.all([loadProducts(),loadOrders()]);$("pc").textContent=products.filter(p=>p.is_active).length.toLocaleString("fa-IR");$("oc").textContent=orders.length.toLocaleString("fa-IR");$("lc").textContent=products.filter(p=>p.is_active&&Number(p.stock)<=2).length.toLocaleString("fa-IR")}
