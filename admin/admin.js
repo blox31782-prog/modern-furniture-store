@@ -14,13 +14,6 @@ async function api(action,data={},auth=true){
 function loginView(){$("login").hidden=false;$("dashboard").hidden=true}
 function dashView(){$("login").hidden=true;$("dashboard").hidden=false}
 async function verify(){if(!token()){admin=false;loginView();return false}try{await api("session");admin=true;$("identity").textContent="مدیر فروشگاه";dashView();await refresh();return true}catch{setToken("");admin=false;loginView();return false}}
-$("setupForm").addEventListener("submit",async e=>{
- e.preventDefault();const f=new FormData(e.currentTarget),bootstrapSecret=String(f.get("bootstrapSecret")||""),password=String(f.get("setupPassword")||""),confirm=String(f.get("setupConfirm")||"");
- if(password.length<12){msg("setupMsg","رمز باید حداقل ۱۲ کاراکتر باشد.",true);return}if(password!==confirm){msg("setupMsg","تکرار رمز یکسان نیست.",true);return}
- $("setupBtn").disabled=true;msg("setupMsg","در حال ثبت رمز مدیر…");
- try{await api("setup",{bootstrapSecret,password},false);e.currentTarget.reset();$("setupPanel").hidden=true;msg("loginMsg","رمز مدیر ثبت شد؛ اکنون وارد شوید.")}catch(err){msg("setupMsg",err.message,true)}finally{$("setupBtn").disabled=false}
-});
-$("showSetup").onclick=()=>{$("setupPanel").hidden=!$("setupPanel").hidden;msg("setupMsg","")};
 $("loginForm").addEventListener("submit",async e=>{
  e.preventDefault();const f=new FormData(e.currentTarget),phone=String(f.get("phone")||"").trim(),password=String(f.get("password")||"");$("loginBtn").disabled=true;msg("loginMsg","در حال ورود…");
  try{const out=await api("login",{phone,password},false);setToken(out.token);await verify();if(admin)msg("loginMsg","ورود موفق بود.")}catch(err){msg("loginMsg",err.message,true)}finally{$("loginBtn").disabled=false}
