@@ -2,6 +2,12 @@
 const db=window.supabase.createClient("https://jodagdvkfixqtrzawnza.supabase.co","sb_publishable_lg1VyuTdLRYNmA1W3jcj5Q_lKl2vgN");
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),money=n=>new Intl.NumberFormat("fa-IR").format(Number(n)||0)+" تومان";
 let admin=false,products=[],orders=[];
+function normalizePhone(value){
+ let p=String(value||"").replace(/[\\s()-]/g,"").replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+ if(/^09\\d{9}$/.test(p)) return "+98"+p.slice(1);
+ if(/^989\\d{9}$/.test(p)) return "+"+p;
+ return p;
+}
 function msg(id,t,bad=false){$(id).textContent=t;$(id).classList.toggle("error",bad)}
 function loginView(){$("login").hidden=false;$("dashboard").hidden=true}
 function dashView(){$("login").hidden=true;$("dashboard").hidden=false}
