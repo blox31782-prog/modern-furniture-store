@@ -82,6 +82,10 @@ document.getElementById("authForm").addEventListener("submit",async e=>{
    const {error}=await db.auth.signInWithPassword({phone,password});
    if(error)throw error;
    await refreshAuth();
+   if(new URLSearchParams(location.search).get("admin")==="1"){
+    if(!isAdmin)throw new Error("این حساب دسترسی مدیریت ندارد. با حساب مدیر وارد شوید.");
+    closeAuth();adminModal.classList.add("show");await loadAdminProducts();await loadAdminOrders();return;
+   }
    setAuthMessage("ورود موفق بود.");
    setTimeout(closeAuth,600);
   }
