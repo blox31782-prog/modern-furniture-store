@@ -18,7 +18,7 @@ async function verify(){
  if(error||!data){await db.auth.signOut();admin=false;loginView();msg("loginMsg","این حساب دسترسی مدیریت ندارد.",true);return false}
  admin=true;$("identity").textContent=session.user.phone||"مدیر فروشگاه";dashView();await refresh();return true;
 }
-$("loginForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget),phone=String(f.get("phone")||"").replace(/[\s()-]/g,""),password=String(f.get("password")||"");$("loginBtn").disabled=true;msg("loginMsg","در حال ورود…");try{const {error}=await db.auth.signInWithPassword({phone,password});if(error)throw error;await verify()}catch(err){msg("loginMsg",err.message||"ورود انجام نشد.",true)}finally{$("loginBtn").disabled=false}});
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget),phone=normalizePhone(f.get("phone")),password=String(f.get("password")||"");$("loginBtn").disabled=true;msg("loginMsg","در حال ورود…");try{const {error}=await db.auth.signInWithPassword({phone,password});if(error)throw error;await verify()}catch(err){msg("loginMsg",err.message||"ورود انجام نشد.",true)}finally{$("loginBtn").disabled=false}});
 $("logout").onclick=async()=>{await db.auth.signOut();admin=false;loginView();$("loginForm").reset();msg("loginMsg","از حساب خارج شدید.")};
 db.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){admin=false;loginView()}});
 async function refresh(){if(!admin)return;await Promise.all([loadProducts(),loadOrders()]);$("pc").textContent=products.filter(p=>p.is_active).length.toLocaleString("fa-IR");$("oc").textContent=orders.length.toLocaleString("fa-IR");$("lc").textContent=products.filter(p=>p.is_active&&Number(p.stock)<=2).length.toLocaleString("fa-IR")}
