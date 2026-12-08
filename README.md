@@ -1,42 +1,26 @@
-# وودا | فروشگاه مبلمان
+# VOODA — Furniture Store
 
-فروشگاه استاتیک فارسی و راست‌چین، مناسب GitHub Pages.
+Static Persian furniture storefront on GitHub Pages with an independent Supabase backend.
 
-## فایل‌ها
-- `index.html`, `styles.css`, `app.js`: رابط فروشگاه، فیلتر و جستجو، سبد خرید و فرم سفارش.
-- `supabase/schema.sql`: ساختار اولیه دیتابیس و سیاست‌های RLS.
-- `.github/workflows/deploy.yml`: گردش‌کار انتشار خودکار GitHub Pages.
+- Project ref: `jodagdvkfixqtrzawnza`
+- URL: `https://jodagdvkfixqtrzawnza.supabase.co`
+- Frontend uses the Supabase Publishable key only. Never commit a service-role or secret key.
 
-## اتصال Supabase
-آدرس پروژه و کلید Publishable در `app.js` تنظیم شده‌اند. کلید Publishable برای کلاینت عمومی طراحی شده و به‌تنهایی مجوز ایجاد جدول نمی‌دهد.
-1. در داشبورد پروژه Supabase، SQL Editor را باز کنید.
-2. محتوای `supabase/schema.sql` را اجرا کنید.
-3. پس از اجرای موفق، فرم سفارش در جدول `orders` درخواست ثبت می‌کند.
-4. سفارش‌ها عمداً از سمت مرورگر قابل خواندن یا ویرایش نیستند. برای پنل مدیریت، احراز هویت مدیر و سیاست‌های محدودشده/تابع سمت سرور لازم است.
+## Database
+The SQL schema creates `products`, `orders`, `user_roles`, RLS policies and the transactional `place_order` function. It seeds the demo catalog without overwriting existing product IDs. Orders are submitted through the RPC only; it validates stock, locks product rows, calculates totals from database prices, decrements stock and snapshots purchased items. Anonymous users cannot query orders or assign roles.
 
-تا قبل از اجرای SQL، فرم سفارش صرفاً حالت آزمایشی محلی دارد و داده‌ها فقط در مرورگر همان کاربر ذخیره می‌شوند.
+## First admin setup
+1. In Supabase Dashboard → Authentication → Users, create the manager account using the manager's phone number and a strong password. Enable/configure Phone authentication provider as needed.
+2. Copy the Auth user's UUID.
+3. In SQL Editor run:
+   ```sql
+   insert into public.user_roles(user_id,role) values ('AUTH_USER_UUID','admin')
+   on conflict(user_id) do update set role=excluded.role;
+   ```
+Only the project owner should perform this initial role assignment. The client cannot mutate roles. Passwords are handled by Supabase Auth.
 
-## انتشار GitHub Pages
-1. در مخزن به Settings → Pages بروید.
-2. در بخش Build and deployment، گزینه Source را روی **GitHub Actions** قرار دهید.
-3. با هر push به شاخه `main`، workflow بالا سایت را منتشر می‌کند.
-4. وضعیت را در Actions بررسی کنید؛ نشانی سایت پس از اولین Deploy موفق در Settings → Pages نمایش داده می‌شود.
+## GitHub Pages
+Enable Pages from the `main` branch, root folder. The `/admin/` entry redirects to the storefront's protected admin login modal under the repository subpath.
 
-## نکات
-- اطلاعات تماس، نام برند، قیمت‌ها و تصاویر نمونه هستند و پیش از فروش واقعی باید با اطلاعات کسب‌وکار جایگزین شوند.
-- کلیدهای service_role یا secrets را هرگز در فایل‌های سمت کاربر قرار ندهید.
-- تصاویر نمونه از Unsplash بارگذاری می‌شوند.
-
-## احراز هویت و پنل مدیریت
-- ثبت‌نام و ورود با ایمیل و رمز عبور از طریق Supabase Auth انجام می‌شود.
-- پس از اجرای نسخه جدید `supabase/schema.sql`، کاربر عادی فقط می‌تواند حساب بسازد/وارد شود و سفارش ثبت کند.
-- برای مدیر: ابتدا از فرم سایت با ایمیل مدیر ثبت‌نام کنید و ایمیل را تأیید کنید. سپس در Supabase → SQL Editor، دستور زیر را با ایمیل واقعی مدیر اجرا کنید:
-```sql
-insert into public.user_roles (user_id, role)
-select id, 'admin' from auth.users where email = 'YOUR_ADMIN_EMAIL'
-on conflict (user_id) do update set role = excluded.role;
-```
-- سپس از سایت خارج و دوباره وارد شوید. دکمه «مدیریت» برای مدیر ظاهر می‌شود.
-- پنل مدیریت امکان افزودن/ویرایش/حذف محصول و مشاهده/به‌روزرسانی وضعیت سفارش‌ها را دارد.
-- هرگز نقش مدیر را از طریق فرم عمومی ثبت‌نام یا user metadata قابل‌ویرایش کاربر تعیین نکنید. نقش در جدول محافظت‌شده و RLS بررسی می‌شود.
-- توجه: محصولات فعلی نمونه در کد نمایشی هستند؛ برای مدیریت آنلاین، محصولات را از پنل به جدول دیتابیس اضافه کنید.
+## Production checklist
+Configure Phone auth/SMS, create the first admin, set appropriate Auth redirect URLs, test phone/password login, checkout, RLS and stock concurrency. Demo catalog stock starts at 10 for each item.
