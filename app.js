@@ -31,7 +31,7 @@ document.getElementById("newsletterForm").addEventListener("submit",e=>{e.preven
 renderProducts();renderCart();
 
 // --- Supabase Auth & admin dashboard ---
-let currentUser=null, isAdmin=false, authMode="login";
+let currentUser=null, isAdmin=false, authMode="login", pendingPhone="";
 const authModal=document.getElementById("authModal"), adminModal=document.getElementById("adminModal");
 function setAuthMessage(text){document.getElementById("authMessage").textContent=text}
 function setAdminMessage(text){document.getElementById("productMessage").textContent=text}
@@ -39,16 +39,61 @@ function openAuth(){authModal.classList.add("show")}
 function closeAuth(){authModal.classList.remove("show")}
 document.getElementById("accountToggle").onclick=openAuth;
 document.getElementById("closeAuth").onclick=closeAuth;
-document.querySelectorAll("[data-auth-mode]").forEach(b=>b.addEventListener("click",()=>{authMode=b.dataset.authMode;document.querySelectorAll("[data-auth-mode]").forEach(x=>x.classList.toggle("active",x===b));document.getElementById("authTitle").textContent=authMode==="login"?"ورود به حساب":"ساخت حساب کاربری";document.getElementById("authSubmit").textContent=authMode==="login"?"ورود":"ثبت‌نام";document.querySelector('#authForm input[name=password]').autocomplete=authMode==="login"?"current-password":"new-password";setAuthMessage("")}));
-function updateAuthUI(){const a=document.getElementById("accountToggle"),m=document.getElementById("adminToggle");a.textContent=currentUser?(currentUser.phone||"حساب کاربری"):"ورود / ثبت‌نام";m.hidden=!isAdmin;document.getElementById("logoutBtn").hidden=!currentUser}
-async function refreshAuth(){if(!db)return;const {data:{session}}=await db.auth.getSession();currentUser=session?.user||null;isAdmin=false;if(currentUser){const {data,error}=await db.from("user_roles").select("role").eq("user_id",currentUser.id).eq("role","admin").maybeSingle();isAdmin=!error&&!!data}updateAuthUI();if(isAdmin)await loadAdminProducts()}
-document.getElementById("authForm").addEventListener("submit",async e=>{e.preventDefault();if(!db){setAuthMessage("اتصال Supabase در دسترس نیست.");return}const f=new FormData(e.currentTarget),phone=String(f.get("phone")||"").replace(/[\s()-]/g,""),password=f.get("password"),btn=document.getElementById("authSubmit");btn.disabled=true;setAuthMessage("در حال بررسی…");try{const result=await db.auth.signInWithPassword({phone,password});if(result.error)throw result.error;await refreshAuth();if(!isAdmin){await db.auth.signOut();currentUser=null;updateAuthUI();throw new Error("این شماره تلفن دسترسی مدیریت ندارد.")}setAuthMessage("ورود مدیر موفق بود.");setTimeout(closeAuth,700)}catch(err){setAuthMessage(err.message||"ورود انجام نشد.")}finally{btn.disabled=false}});
-document.getElementById("logoutBtn").onclick=async()=>{await db.auth.signOut();currentUser=null;isAdmin=false;updateAuthUI();setAuthMessage("از حساب خارج شدید.")};
+function setAuthMode(mode){
+ authMode=mode;
+ document.querySelectorAll("[data-auth-mode]").forEach(b=>{const active=b.dataset.authMode===mode;b.classList.toggle("active",active);b.setAttribute("aria-selected",String(active))});
+ document.getElementById("authTitle").textContent=mode==="login"?"ورود به حساب":"ساخت حساب کاربری";
+ document.getElementById("authSubmit").textContent=mode==="login"?"ورود":"ثبت‌نام";
+ document.querySelector('#authForm input[name=password]').autocomplete=mode==="login"?"current-password":"new-password";
+ document.getElementById("otpField").hidden=true;
+ document.querySelector('#authForm input[name=otp]').required=false;
+ document.getElementById("authSubmit").dataset.action=mode;
+ setAuthMessage("");
+}
+document.querySelectorAll("[data-auth-mode]").forEach(b=>b.addEventListener("click",()=>setAuthMode(b.dataset.authMode)));
+document.getElementById("authForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ if(!db){setAuthMessage("اتصال به سرویس حساب کاربری برقرار نیست.");return}
+ const form=e.currentTarget, f=new FormData(form);
+ const phone=String(f.get("phone")||"").replace(/[\\s()-]/g,""), password=String(f.get("password")||"");
+ const btn=document.getElementById("authSubmit");
+ btn.disabled=true;setAuthMessage("در حال پردازش…");
+ try{
+  if(document.getElementById("otpField").hidden===false){
+   const token=String(f.get("otp")||"").trim();
+   if(!token)throw new Error("کد پیامک را وارد کنید.");
+   const {error}=await db.auth.verifyOtp({phone:pendingPhone,token,type:"sms"});
+   if(error)throw error;
+   document.getElementById("otpField").hidden=true;
+   setAuthMode("login");
+   await refreshAuth();
+   setAuthMessage("شماره تلفن تأیید شد. اکنون می‌توانید وارد شوید.");
+  }else if(authMode==="signup"){
+   const {data,error}=await db.auth.signUp({phone,password});
+   if(error)throw error;
+   if(data.session){await refreshAuth();setAuthMessage("حساب شما با موفقیت ساخته شد.");setTimeout(closeAuth,800)}
+   else{
+    pendingPhone=phone;
+    document.getElementById("otpField").hidden=false;
+    document.querySelector('#authForm input[name=otp]').required=true;
+    setAuthMessage("کد تأیید به شماره شما ارسال شد؛ آن را وارد کنید.");
+   }
+  }else{
+   const {error}=await db.auth.signInWithPassword({phone,password});
+   if(error)throw error;
+   await refreshAuth();
+   setAuthMessage("ورود موفق بود.");
+   setTimeout(closeAuth,600);
+  }
+ }catch(err){setAuthMessage(err.message||"عملیات انجام نشد.")}
+ finally{btn.disabled=false}
+});
+document.getElementById("logoutBtn").onclick=async()=>{await db.auth.signOut();currentUser=null;isAdmin=false;updateAuthUI();setAuthMessage("از حساب خارج شدید.");closeAuth()};
 if(db)db.auth.onAuthStateChange(()=>{setTimeout(refreshAuth,0)});
 async function loadStoreProducts(){if(!db)return;const {data,error}=await db.from("products").select("id,name,category,description,price,image_url,is_active,stock").eq("is_active",true).order("created_at",{ascending:false});if(error){console.error("Supabase product load failed",error);return}if(Array.isArray(data)){products=data.map(p=>({id:p.id,name:p.name,category:p.category,desc:p.description||"",price:Number(p.price),image:p.image_url,tag:"",stock:Number(p.stock??0)}));renderProducts();renderCart()}}
 async function loadAdminProducts(){if(!isAdmin)return;const {data,error}=await db.from("products").select("*").order("created_at",{ascending:false});if(error){document.getElementById("adminProductList").innerHTML='<p class="admin-error">خطا در دریافت محصولات: '+error.message+'</p>';return}document.getElementById("adminProductList").innerHTML=data?.length?data.map(p=>'<div class="admin-row"><img src="'+escapeHTML(p.image_url||"")+'" alt=""><div class="row-main"><b>'+escapeHTML(p.name)+'</b><p>'+toman(Number(p.price))+' · موجودی: '+Number(p.stock||0)+' · '+(p.is_active?"فعال":"غیرفعال")+'</p></div><button data-edit-product="'+escapeHTML(p.id)+'">ویرایش</button><button class="danger" data-delete-product="'+escapeHTML(p.id)+'">حذف</button></div>').join(""):'<p class="admin-empty">هنوز محصولی در پایگاه داده نیست.</p>'}
 function escapeHTML(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-document.getElementById("adminToggle").onclick=async()=>{if(!isAdmin){openAuth();return}adminModal.classList.add("show");await loadAdminProducts();await loadAdminOrders()};
+
 document.getElementById("closeAdmin").onclick=()=>adminModal.classList.remove("show");
 document.querySelectorAll("[data-admin-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-admin-tab]").forEach(x=>x.classList.toggle("active",x===b));const p=b.dataset.adminTab==="products";document.getElementById("adminProducts").hidden=!p;document.getElementById("adminOrders").hidden=p;if(!p)loadAdminOrders()});
 document.getElementById("cancelProductEdit").onclick=()=>{document.getElementById("productForm").reset();document.querySelector('#productForm [name=id]').value="";document.getElementById("productFormTitle").textContent="افزودن محصول";setAdminMessage("")};
