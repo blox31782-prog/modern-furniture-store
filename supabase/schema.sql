@@ -49,7 +49,9 @@ grant insert on public.orders to anon, authenticated;
 grant select, update on public.orders to authenticated;
 grant select on public.user_roles to authenticated;
 revoke all on public.user_roles from anon;
--- Admins are assigned manually by the project owner after the user signs up:
+-- Admin account must first be created by the project owner in Supabase Authentication
+-- with the owner's verified phone number and a strong password. Then assign admin:
 -- insert into public.user_roles (user_id, role)
--- select id, 'admin' from auth.users where email = 'YOUR_ADMIN_EMAIL'
+-- select id, 'admin' from auth.users where phone = '+98912XXXXXXXX'
 -- on conflict (user_id) do update set role = excluded.role;
+-- Never store plaintext passwords in public tables; Supabase Auth manages credentials.
