@@ -22,8 +22,8 @@ $("setupForm").addEventListener("submit",async e=>{
 });
 $("showSetup").onclick=()=>{$("setupPanel").hidden=!$("setupPanel").hidden;msg("setupMsg","")};
 $("loginForm").addEventListener("submit",async e=>{
- e.preventDefault();const f=new FormData(e.currentTarget),password=String(f.get("password")||"");$("loginBtn").disabled=true;msg("loginMsg","در حال ورود…");
- try{const out=await api("login",{password},false);setToken(out.token);await verify();if(admin)msg("loginMsg","ورود موفق بود.")}catch(err){msg("loginMsg",err.message,true)}finally{$("loginBtn").disabled=false}
+ e.preventDefault();const f=new FormData(e.currentTarget),phone=String(f.get("phone")||"").trim(),password=String(f.get("password")||"");$("loginBtn").disabled=true;msg("loginMsg","در حال ورود…");
+ try{const out=await api("login",{phone,password},false);setToken(out.token);await verify();if(admin)msg("loginMsg","ورود موفق بود.")}catch(err){msg("loginMsg",err.message,true)}finally{$("loginBtn").disabled=false}
 });
 $("logout").onclick=async()=>{try{await api("logout")}catch{}setToken("");admin=false;loginView();$("loginForm").reset();msg("loginMsg","از پنل خارج شدید.")};
 $("passwordForm").addEventListener("submit",async e=>{
