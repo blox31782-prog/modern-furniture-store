@@ -12,6 +12,24 @@ async function verify(){
  if(error||!data){await db.auth.signOut();admin=false;loginView();msg("loginMsg","این حساب دسترسی مدیریت ندارد.",true);return false}
  admin=true;$("identity").textContent=session.user.email||"مدیر فروشگاه";dashView();await refresh();return true;
 }
+
+$("passwordForm").addEventListener("submit",async e=>{
+ e.preventDefault();if(!admin)return;
+ const f=new FormData(e.currentTarget),current=String(f.get("currentPassword")||""),next=String(f.get("newPassword")||""),confirmPassword=String(f.get("confirmPassword")||"");
+ if(next.length<8){msg("passwordMsg","رمز جدید باید حداقل ۸ کاراکتر باشد.",true);return}
+ if(next!==confirmPassword){msg("passwordMsg","تکرار رمز جدید با رمز واردشده یکسان نیست.",true);return}
+ const {data:{session}}=await db.auth.getSession();if(!session?.user?.email){msg("passwordMsg","نشست ورود معتبر نیست؛ دوباره وارد شوید.",true);return}
+ $("passwordBtn").disabled=true;msg("passwordMsg","در حال بررسی رمز فعلی…");
+ try{
+  const {error:authError}=await db.auth.signInWithPassword({email:session.user.email,password:current});
+  if(authError)throw new Error("رمز فعلی نادرست است.");
+  const {error}=await db.auth.updateUser({password:next});
+  if(error)throw error;
+  e.currentTarget.reset();msg("passwordMsg","رمز پنل با موفقیت تغییر کرد.");
+ }catch(err){msg("passwordMsg",err.message||"تغییر رمز انجام نشد.",true)}
+ finally{$("passwordBtn").disabled=false}
+});
+
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget),email=String(f.get("email")||"").trim().toLowerCase(),password=String(f.get("password")||"");$("loginBtn").disabled=true;msg("loginMsg","در حال ورود…");try{const {error}=await db.auth.signInWithPassword({email,password});if(error)throw error;await verify()}catch(err){msg("loginMsg",err.message||"ورود انجام نشد.",true)}finally{$("loginBtn").disabled=false}});
 $("logout").onclick=async()=>{await db.auth.signOut();admin=false;loginView();$("loginForm").reset();msg("loginMsg","از حساب خارج شدید.")};
 db.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){admin=false;loginView()}});
