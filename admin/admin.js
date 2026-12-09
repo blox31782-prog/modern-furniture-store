@@ -67,7 +67,7 @@ $("products").addEventListener("click",async e=>{
  if(del&&confirm("محصول حذف شود؟")){try{await api("product_delete",{id:del.dataset.deleteProduct});await loadProducts();updateStats()}catch(err){message("productMsg",err.message,true)}}
 });
 async function loadCustomers(){
- try{customers=(await api("customers_list")).data||[];renderCustomers()}catch(e){$("customers").innerHTML='<tr><td colspan="5" class="empty">'+esc(e.message)+'</td></tr>'}
+ try{const rows=(await api("orders_list")).data||[],map=new Map();for(const o of rows){const key=String(o.phone||"").trim();if(!key)continue;const c=map.get(key)||{customer_name:o.customer_name,phone:key,orders:0,total:0,last_order:o.created_at};c.orders++;c.total+=Number(o.total)||0;map.set(key,c)}customers=[...map.values()];renderCustomers()}catch(e){$("customers").innerHTML='<tr><td colspan="5" class="empty">'+esc(e.message)+'</td></tr>'}
 }
 function renderCustomers(){const q=$("customerSearch").value.trim().toLowerCase();const rows=customers.filter(c=>(c.customer_name+" "+c.phone).toLowerCase().includes(q));$("customers").innerHTML=rows.map(c=>'<tr><td>'+esc(c.customer_name)+'</td><td dir="ltr">'+esc(c.phone)+'</td><td>'+Number(c.orders).toLocaleString("fa-IR")+'</td><td>'+money(c.total)+'</td><td>'+date(c.last_order)+'</td></tr>').join("")||'<tr><td colspan="5" class="empty">مشتری‌ای پیدا نشد.</td></tr>'}
 $("customerSearch").addEventListener("input",renderCustomers);
