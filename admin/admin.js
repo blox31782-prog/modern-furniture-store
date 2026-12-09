@@ -9,14 +9,30 @@ function setToken(t){if(t)sessionStorage.setItem("vooda_admin_session",t);else s
 async function api(action,data={},auth=true){
  const headers={"Content-Type":"application/json","apikey":API_KEY};if(auth&&token())headers.Authorization="Bearer "+token();
  const r=await fetch(API,{method:"POST",headers,body:JSON.stringify({action,...data})});let out={};try{out=await r.json()}catch{}
- if(!r.ok)throw new Error(out.error||"درخواست انجام نشد.");return out;
+ if(!r.ok){const err=new Error(out.error||"درخواست انجام نشد.");err.code=out.code||"";err.needsSetup=!!out.needsSetup;throw err}return out;
 }
 function loginView(){$("login").hidden=false;$("dashboard").hidden=true}
 function dashView(){$("login").hidden=true;$("dashboard").hidden=false}
 async function verify(){if(!token()){admin=false;loginView();return false}try{await api("session");admin=true;$("identity").textContent="مدیر فروشگاه";dashView();await refresh();return true}catch{setToken("");admin=false;loginView();return false}}
+function showBootstrapField(){
+ if($("bootstrapSecret"))return;
+ const label=document.createElement("label");label.className="field";label.id="bootstrapField";label.textContent="کد یک‌بارمصرف راه‌اندازی";
+ const input=document.createElement("input");input.id="bootstrapSecret";input.type="password";input.autocomplete="off";input.required=true;input.dir="ltr";
+ label.appendChild(input);$("loginBtn").before(label);$("loginBtn").textContent="ثبت رمز و ورود";
+ msg("loginMsg","کد VOODA_BOOTSTRAP_SECRET را از بخش Edge Function Secrets در داشبورد Supabase وارد کنید.");
+}
 $("loginForm").addEventListener("submit",async e=>{
- e.preventDefault();const f=new FormData(e.currentTarget),phone=String(f.get("phone")||"").trim(),password=String(f.get("password")||"");$("loginBtn").disabled=true;msg("loginMsg","در حال ورود…");
- try{const out=await api("login",{phone,password},false);setToken(out.token);await verify();if(admin)msg("loginMsg","ورود موفق بود.")}catch(err){msg("loginMsg",err.message,true)}finally{$("loginBtn").disabled=false}
+ e.preventDefault();const f=new FormData(e.currentTarget),phone=String(f.get("phone")||"").trim(),password=String(f.get("password")||""),bootstrap=$("bootstrapSecret");
+ $("loginBtn").disabled=true;msg("loginMsg","در حال بررسی…");
+ try{
+  if(bootstrap){
+   await api("setup",{phone,password,bootstrapSecret:bootstrap.value},false);
+   $("bootstrapField").remove();$("loginBtn").textContent="ورود به پنل مدیریت";
+   msg("loginMsg","رمز اولیه با موفقیت ثبت شد؛ در حال ورود…");
+  }
+  const out=await api("login",{phone,password},false);setToken(out.token);await verify();if(admin)msg("loginMsg","ورود موفق بود.");
+ }catch(err){if(err.needsSetup)showBootstrapField();msg("loginMsg",err.message,true)}
+ finally{$("loginBtn").disabled=false}
 });
 $("logout").onclick=async()=>{try{await api("logout")}catch{}setToken("");admin=false;loginView();$("loginForm").reset();msg("loginMsg","از پنل خارج شدید.")};
 $("passwordForm").addEventListener("submit",async e=>{
