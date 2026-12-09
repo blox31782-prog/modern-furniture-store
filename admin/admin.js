@@ -1,6 +1,6 @@
 "use strict";
 const API="https://jodagdvkfixqtrzawnza.supabase.co/functions/v1/vooda-admin";
-const API_KEY="sb_publishable_lg1VyuTdLRYNmA1W3jcj5Q_lKl2vgN";
+const API_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpvZGFnZHZrZml4cXR6YXduemEiLCJyb2xlIjoiYW5vbiIsImlhdCI6MTc5NjczNjEyNSwiZXhwIjoyMTEyMzEyMTI1fQ._LGFKAciccloFi8ZRBBxfnpZvy74jqW4aqTIttjDSGI";
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),money=n=>new Intl.NumberFormat("fa-IR").format(Number(n)||0)+" تومان";
 let admin=false,products=[],orders=[];
 function msg(id,t,bad=false){$(id).textContent=t;$(id).classList.toggle("error",bad)}
