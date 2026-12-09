@@ -19,7 +19,7 @@ function showBootstrapField(){
  const label=document.createElement("label");label.className="field";label.id="bootstrapField";label.textContent="کد یک‌بارمصرف راه‌اندازی";
  const input=document.createElement("input");input.id="bootstrapSecret";input.type="password";input.autocomplete="off";input.required=true;input.dir="ltr";
  label.appendChild(input);$("loginBtn").before(label);$("loginBtn").textContent="ثبت رمز و ورود";
- msg("loginMsg","کد VOODA_BOOTSTRAP_SECRET را از بخش Edge Function Secrets در داشبورد Supabase وارد کنید.");
+ msg("loginMsg","اگر هنوز این کلید را نساخته‌اید، در Supabase → Edge Function Secrets یک مقدار تصادفی و بلند برای VOODA_BOOTSTRAP_SECRET ذخیره کنید؛ سپس همان مقدار را فقط در این کادر وارد کنید.");
 }
 $("loginForm").addEventListener("submit",async e=>{
  e.preventDefault();const f=new FormData(e.currentTarget),phone=String(f.get("phone")||"").trim(),password=String(f.get("password")||""),bootstrap=$("bootstrapSecret");
