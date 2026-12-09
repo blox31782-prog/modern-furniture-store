@@ -1,6 +1,6 @@
 "use strict";
 const API="https://jodagdvkfixqtrzawnza.supabase.co/functions/v1/vooda-admin";
-const API_KEY="sb_publishable_lg1VyuTdLRYNmA1W3jcj5Q_lKl2vgN";
+const API_KEY="sb_publishable_lg1VyuTdLRYNmA1W3jcj5Q_lKl2vgdN";
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),money=n=>new Intl.NumberFormat("fa-IR").format(Number(n)||0)+" تومان",date=s=>s?new Date(s).toLocaleString("fa-IR"):"—";
 let owner=false,products=[],orders=[],customers=[],tickets=[],discounts=[],activeTicket="";
 function message(id,text,error=false){const e=$(id);if(!e)return;e.textContent=text;e.classList.toggle("error",error)}
